@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KDC: Knowledge-Driven Generative Communication of Multimodal Data | NSDI 2026</title>
+  <meta name="description" content="KDC is a knowledge-driven communication framework that transmits semantic knowledge rather than raw bits, leveraging pretrained knowledge bases for task-aware, resilient communication across diverse sensor modalities and wireless networks. Accepted at USENIX NSDI 2026." />
+  <meta name="keywords" content="semantic communication, knowledge-driven communication, multimodal data, wireless networks, IoT, foundation models, task-aware transmission, KDC, NSDI 2026, 5G, WiFi, LoRa, LiDAR, radar" />
+  <meta name="author" content="Xingyu Chen, Zihao Feng, Wuqiong Zhao, Jianrong Ding, Ke Sun, Xinyu Zhang" />
+  <meta name="robots" content="index, follow" />
+
+  <!-- Open Graph / Facebook -->
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="From Bits to Tokens: Knowledge-Driven Generative Communication of Multimodal Data" />
+  <meta property="og:description" content="A framework that transmits semantic knowledge rather than raw bits, achieving high task accuracy with a fraction of data. NSDI 2026." />
+  <meta property="og:image" content="assets/figures/fig1_system_workflow.png" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="KDC: Knowledge-Driven Generative Communication | NSDI 2026" />
+  <meta name="twitter:description" content="A framework that transmits semantic knowledge rather than raw bits, achieving high task accuracy with a fraction of data." />
+  <meta name="twitter:image" content="assets/figures/fig1_system_workflow.png" />
+
+  <!-- Schema.org JSON-LD Structured Data -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "ScholarlyArticle",
+    "name": "From Bits to Tokens: Knowledge-Driven Generative Communication of Multimodal Data",
+    "headline": "From Bits to Tokens: Knowledge-Driven Generative Communication of Multimodal Data",
+    "description": "KDC is a knowledge-driven communication framework that transmits semantic knowledge rather than raw bits by leveraging pretrained knowledge bases.",
+    "author": [
+      {"@type": "Person", "name": "Xingyu Chen", "affiliation": {"@type": "Organization", "name": "University of California, San Diego"}, "url": "https://xingyuchen.me/"},
+      {"@type": "Person", "name": "Zihao Feng", "affiliation": {"@type": "Organization", "name": "University of Southern California"}, "url": "https://zihaofeng.com/"},
+      {"@type": "Person", "name": "Wuqiong Zhao", "affiliation": {"@type": "Organization", "name": "University of California, San Diego"}, "url": "https://wqzhao.org/"},
+      {"@type": "Person", "name": "Jianrong Ding", "affiliation": {"@type": "Organization", "name": "Chinese University of Hong Kong"}},
+      {"@type": "Person", "name": "Ke Sun", "affiliation": {"@type": "Organization", "name": "University of Michigan, Ann Arbor"}, "url": "https://samsonsjarkal.github.io/KeSun/"},
+      {"@type": "Person", "name": "Xinyu Zhang", "affiliation": {"@type": "Organization", "name": "University of California, San Diego"}, "url": "http://xyzhang.ucsd.edu/"}
+    ],
+    "datePublished": "2026",
+    "publisher": {"@type": "Organization", "name": "USENIX"},
+    "isPartOf": {
+      "@type": "Event",
+      "name": "23rd USENIX Symposium on Networked Systems Design and Implementation (NSDI '26)"
+    },
+    "url": "https://xyzhang.ucsd.edu/papers/Xingyu.Chen_NSDI26_KDC.pdf",
+    "keywords": ["semantic communication", "knowledge-driven communication", "multimodal data", "wireless networks", "foundation models", "IoT"]
+  }
+  </script>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css" />
+
+  <style>
+    /* ===== Reset & Base ===== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --zinc-50: #FAFAFA;
+      --zinc-100: #F4F4F5;
+      --zinc-200: #E4E4E7;
+      --zinc-300: #D4D4D8;
+      --zinc-400: #A1A1AA;
+      --zinc-500: #71717A;
+      --zinc-600: #52525B;
+      --zinc-700: #3F3F46;
+      --zinc-800: #27272A;
+      --zinc-900: #18181B;
+
+      --text: var(--zinc-900);
+      --text-secondary: var(--zinc-500);
+      --bg: var(--zinc-50);
+      --white: #FFFFFF;
+      --border: var(--zinc-200);
+      --section-gap: 4rem;
+      --content-width: 980px;
+      --wide-width: 1100px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Noto Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      line-height: 1.7;
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: #2563EB; text-decoration: none; transition: color 0.2s; }
+    a:hover { color: #1D4ED8; }
+
+    img { max-width: 100%; height: auto; display: block; }
+
+    /* ===== Top Nav ===== */
+    .top-nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      background: rgba(255,255,255,0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--zinc-200);
+    }
+
+    .top-nav-inner {
+      max-width: var(--wide-width);
+      margin: 0 auto;
+      padding: 0 2rem;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .nav-logo {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--zinc-900);
+      text-decoration: none;
+      letter-spacing: -0.01em;
+    }
+
+    .nav-logo:hover { color: var(--zinc-900); }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .nav-links a {
+      font-size: 0.875rem;
+      color: var(--zinc-500);
+      padding: 0.4rem 0.85rem;
+      border-radius: 8px;
+      transition: all 0.15s;
+    }
+
+    .nav-links a:hover {
+      color: var(--zinc-900);
+      background: rgba(0,0,0,0.04);
+    }
+
+    /* ===== Hero Section ===== */
+    .hero {
+      background: linear-gradient(135deg, var(--zinc-100) 0%, #F0F0F2 50%, var(--zinc-50) 100%);
+      padding: 4rem 1.5rem 3rem;
+      margin-top: 52px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle at 30% 70%, rgba(63,63,70,0.03) 0%, transparent 50%),
+                  radial-gradient(circle at 70% 30%, rgba(113,113,122,0.03) 0%, transparent 50%);
+      pointer-events: none;
+    }
+
+    .hero-inner {
+      max-width: var(--wide-width);
+      margin: 0 auto;
+      position: relative;
+    }
+
+    .venue-badge {
+      display: inline-block;
+      background: var(--zinc-800);
+      color: white;
+      padding: 0.35rem 1.2rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      margin-bottom: 1.2rem;
+    }
+
+    h1.paper-title {
+      font-family: 'Noto Sans', sans-serif;
+      font-size: 2.6rem;
+      font-weight: 700;
+      line-height: 1.2;
+      color: var(--text);
+      margin-bottom: 1.8rem;
+      letter-spacing: -0.02em;
+    }
+
+    h1.paper-title .highlight {
+      background: linear-gradient(135deg, #2563EB, #7C3AED);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* Authors */
+    .authors {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.3rem 1.4rem;
+      margin-bottom: 0.8rem;
+      font-size: 1.05rem;
+    }
+
+    .author { font-weight: 500; white-space: nowrap; color: #2563EB; }
+    .author:hover { opacity: 0.7; }
+    .author sup { color: var(--zinc-600); font-weight: 600; font-size: 0.7em; margin-left: 1px; }
+
+    .author-nolink { font-weight: 500; white-space: nowrap; color: var(--text); cursor: default; }
+    .author-nolink sup { color: var(--zinc-600); font-weight: 600; font-size: 0.7em; margin-left: 1px; }
+
+    .affiliations {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.2rem 1.6rem;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      margin-bottom: 2rem;
+    }
+
+    .affiliations span sup { font-weight: 600; color: var(--zinc-600); margin-right: 2px; }
+
+    /* Link Buttons */
+    .hero-links {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.75rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.6rem 1.3rem;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: all 0.2s;
+      border: 1.5px solid var(--border);
+      background: var(--white);
+      color: var(--text);
+    }
+
+    .btn:hover {
+      border-color: var(--zinc-700);
+      color: var(--zinc-900);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(24,24,27,0.08);
+    }
+
+    .btn i, .btn .ai { font-size: 1.1em; }
+
+    .btn.primary-btn {
+      background: var(--zinc-800);
+      color: white;
+      border-color: var(--zinc-800);
+    }
+
+    .btn.primary-btn:hover {
+      background: var(--zinc-700);
+      border-color: var(--zinc-700);
+      color: white;
+    }
+
+    /* ===== Teaser ===== */
+    .teaser {
+      max-width: 780px;
+      margin: -1rem auto 0;
+      padding: 0 1.5rem;
+      position: relative;
+      z-index: 2;
+    }
+
+    .teaser-img-wrap {
+      background: var(--white);
+      border-radius: 16px;
+      padding: 1.5rem;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.04);
+    }
+
+    .teaser-img-wrap img { border-radius: 8px; margin: 0 auto; }
+
+    .teaser-caption {
+      text-align: center;
+      margin-top: 1rem;
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      max-width: 800px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    /* ===== Sections ===== */
+    section {
+      max-width: var(--content-width);
+      margin: 0 auto;
+      padding: var(--section-gap) 1.5rem;
+    }
+
+    section.wide {
+      max-width: var(--wide-width);
+    }
+
+    .section-title {
+      font-size: 1.8rem;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 1.5rem;
+      color: var(--text);
+      position: relative;
+    }
+
+    .section-title::after {
+      content: '';
+      display: block;
+      width: 50px;
+      height: 3px;
+      background: linear-gradient(90deg, var(--zinc-600), var(--zinc-400));
+      margin: 0.6rem auto 0;
+      border-radius: 2px;
+    }
+
+    /* ===== Abstract ===== */
+    .abstract-content {
+      font-size: 1.02rem;
+      line-height: 1.85;
+      color: var(--text-secondary);
+      text-align: justify;
+      max-width: 820px;
+      margin: 0 auto;
+      background: var(--white);
+      padding: 2rem 2.5rem;
+      border-radius: 14px;
+      border-left: 4px solid var(--zinc-700);
+      box-shadow: 0 2px 12px rgba(0,0,0,0.03);
+    }
+
+    .abstract-content strong { color: var(--text); }
+
+    /* ===== Figure Card ===== */
+    .figure-card {
+      background: var(--white);
+      border-radius: 14px;
+      padding: 1.5rem;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+      margin-bottom: 2rem;
+    }
+
+    .figure-card img {
+      border-radius: 8px;
+      margin: 0 auto;
+    }
+
+    .fig-caption {
+      text-align: center;
+      margin-top: 1rem;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .fig-caption strong { color: var(--text); }
+
+    /* ===== Results Gallery ===== */
+    .results-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .results-row .figure-card { margin-bottom: 0; }
+
+    /* ===== BibTeX ===== */
+    .bibtex-section {
+      background: var(--white);
+      border-radius: 14px;
+      padding: 2rem;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+    }
+
+    .bibtex-code {
+      position: relative;
+      background: var(--zinc-100);
+      color: var(--zinc-700);
+      padding: 1.5rem;
+      border-radius: 10px;
+      border: 1px solid var(--zinc-200);
+      font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+      font-size: 0.85rem;
+      line-height: 1.6;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    .bibtex-code .key { color: var(--zinc-600); }
+    .bibtex-code .val { color: var(--zinc-800); }
+    .bibtex-code .type { color: var(--zinc-500); }
+
+    .copy-btn {
+      position: absolute;
+      top: 0.75rem;
+      right: 0.75rem;
+      background: var(--zinc-200);
+      border: none;
+      color: var(--zinc-600);
+      padding: 0.4rem 0.8rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      transition: background 0.2s;
+    }
+
+    .copy-btn:hover { background: var(--zinc-300); }
+
+    /* ===== Prose ===== */
+    .prose {
+      max-width: 820px;
+      margin: 0 auto;
+      font-size: 1rem;
+      line-height: 1.8;
+      color: var(--text-secondary);
+    }
+    .prose p { margin-bottom: 1rem; text-align: justify; }
+    .prose p:last-child { margin-bottom: 0; }
+    .prose strong { color: var(--text); }
+
+    /* Section subtitle */
+    .section-subtitle {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text);
+      margin: 0 0 1.5rem;
+      text-align: center;
+    }
+
+    /* Divider */
+    .section-divider {
+      width: 100%;
+      height: 1px;
+      background: var(--zinc-200);
+      margin: 3rem 0 2rem;
+    }
+
+    /* ===== Footer ===== */
+    footer {
+      text-align: center;
+      padding: 2rem 1.5rem 3rem;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      border-top: 1px solid var(--border);
+      max-width: var(--content-width);
+      margin: 0 auto;
+    }
+
+    footer a { font-weight: 500; }
+
+    /* ===== Responsive ===== */
+    @media (max-width: 768px) {
+      h1.paper-title { font-size: 1.7rem; }
+      .results-row { grid-template-columns: 1fr; }
+      .abstract-content { padding: 1.5rem; }
+      section { padding: 2.5rem 1rem; }
+      .authors { gap: 0.2rem 0.8rem; font-size: 0.95rem; }
+    }
+  </style>
+</head>
+
+<body>
+
+<!-- ==================== TOP NAV ==================== -->
+<nav class="top-nav">
+  <div class="top-nav-inner">
+    <a class="nav-logo" href="#">KDC</a>
+    <div class="nav-links">
+      <a href="#abstract">Abstract</a>
+      <a href="#overview">Overview</a>
+      <a href="#bibtex">BibTeX</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ==================== HERO ==================== -->
+<header class="hero">
+  <div class="hero-inner">
+    <h1 class="paper-title">
+      From Bits to Tokens: <span class="highlight">Knowledge-Driven</span><br/>
+      Generative Communication of Multimodal Data
+    </h1>
+    <div class="venue-badge">NSDI 2026</div>
+
+    <div class="authors">
+      <a class="author" href="https://xingyuchen.me/" target="_blank">Xingyu Chen<sup>1</sup></a>
+      <a class="author" href="https://zihaofeng.com/" target="_blank">Zihao Feng<sup>2</sup></a>
+      <a class="author" href="https://wqzhao.org/" target="_blank">Wuqiong Zhao<sup>1</sup></a>
+      <span class="author-nolink">Jianrong Ding<sup>3</sup></span>
+      <a class="author" href="https://samsonsjarkal.github.io/KeSun/" target="_blank">Ke Sun<sup>4</sup></a>
+      <a class="author" href="http://xyzhang.ucsd.edu/" target="_blank">Xinyu Zhang<sup>1</sup></a>
+    </div>
+
+    <div class="affiliations">
+      <span><sup>1</sup>University of California, San Diego</span>
+      <span><sup>2</sup>University of Southern California</span>
+      <span><sup>3</sup>Chinese University of Hong Kong</span>
+      <span><sup>4</sup>University of Michigan, Ann Arbor</span>
+    </div>
+
+    <div class="hero-links">
+      <a class="btn primary-btn" href="https://xyzhang.ucsd.edu/papers/Xingyu.Chen_NSDI26_KDC.pdf" target="_blank">
+        <i class="fa-solid fa-file-pdf"></i> Paper
+      </a>
+      <span class="btn" style="opacity:0.55; cursor:default;">
+        <i class="fa-brands fa-github"></i> Implementation (Coming Soon)
+      </span>
+      <a class="btn" href="#bibtex">
+        <i class="fa-solid fa-quote-left"></i> BibTeX
+      </a>
+    </div>
+  </div>
+</header>
+
+<!-- ==================== TEASER ==================== -->
+<div class="teaser">
+  <div class="teaser-img-wrap">
+    <img src="assets/figures/pull.png" alt="KDC system workflow: task-aware transmitter, codec wrapper, and knowledge-conditioned receiver" />
+    <p class="teaser-caption">
+      <strong>KDC</strong> transmits semantic knowledge rather than raw bits.
+      The task-aware transmitter prioritizes semantically critical content,
+      while the knowledge-conditioned receiver restores corrupted data
+      through reasoning over shared and accumulated knowledge bases.
+    </p>
+  </div>
+</div>
+
+<!-- ==================== ABSTRACT ==================== -->
+<section id="abstract">
+  <h2 class="section-title">Abstract</h2>
+  <div class="abstract-content">
+    Classical communication systems strive for bit-by-bit reconstruction, yet this objective often
+    misaligns with downstream application tasks, such as perception and decision-making with sensor
+    data. This mismatch is amplified in wireless settings, where packet losses and channel dynamics
+    make strict bit-fidelity both costly and fragile. In this paper, we introduce
+    <strong>Knowledge-Driven Communication (KDC)</strong>, a framework that transmits semantic knowledge
+    rather than raw bits by leveraging pretrained knowledge bases. KDC features a task-aware transmitter,
+    which uses multimodal foundation models to abstract source data into tokenized embeddings and
+    prioritize semantically critical content, enabling zero-shot adaptation without task-specific
+    retraining. On the receiver side, KDC employs pretrained knowledge bases and incrementally updated
+    context to reconstruct task-relevant information, enabling graceful degradation even under data loss.
+    We implement a full KDC prototype and evaluate it over diverse data modalities and wireless networks.
+    KDC operates as an application-layer codec wrapper and receiver-side restoration module, fully
+    compatible with existing wireless communication protocols and source/channel coding mechanisms.
+    Experiments show that KDC consistently outperforms state-of-the-art codecs and learned baselines,
+    achieving high task accuracy with a fraction of the transmitted data, while maintaining robustness
+    under challenging wireless conditions.
+  </div>
+</section>
+
+<!-- ==================== SYSTEM OVERVIEW ==================== -->
+<section id="overview" class="wide">
+  <h2 class="section-title">System Overview</h2>
+
+  <div class="figure-card">
+    <img src="assets/figures/system.png" alt="KDC abstracts heterogeneous sensor data into a unified token space" />
+    <p class="fig-caption">
+      <strong>Unified multimodal tokenization.</strong>
+      KDC abstracts heterogeneous sensor data (images, video, 3D volumes, point clouds) into a unified
+      token space via existing multimodal foundation models, then scores each token's semantic importance
+      for task-aware prioritization.
+    </p>
+  </div>
+
+</section>
+
+<!-- ==================== BIBTEX ==================== -->
+<section id="bibtex">
+  <h2 class="section-title">BibTeX</h2>
+  <div class="bibtex-section">
+    <div class="bibtex-code" id="bibtex-content"><button class="copy-btn" onclick="copyBibtex()"><i class="fa-regular fa-copy"></i> Copy</button><span class="type">@inproceedings</span>{chen2026kdc,
+  <span class="key">title</span>     = <span class="val">{From Bits to Tokens: Knowledge-Driven Generative
+               Communication of Multimodal Data}</span>,
+  <span class="key">author</span>    = <span class="val">{Chen, Xingyu and Feng, Zihao and Zhao, Wuqiong
+               and Ding, Jianrong and Sun, Ke and Zhang, Xinyu}</span>,
+  <span class="key">booktitle</span> = <span class="val">{Proceedings of the 23rd USENIX Symposium on Networked
+               Systems Design and Implementation (NSDI)}</span>,
+  <span class="key">year</span>      = <span class="val">{2026}</span>,
+}</div>
+  </div>
+</section>
+
+<!-- ==================== FOOTER ==================== -->
+<footer>
+  <p>
+    The website template is inspired by
+    <a href="https://nerfies.github.io" target="_blank">Nerfies</a>.
+  </p>
+</footer>
+
+<script>
+function copyBibtex() {
+  const el = document.getElementById('bibtex-content');
+  const text = el.innerText.replace('Copy', '').trim();
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = el.querySelector('.copy-btn');
+    btn.innerHTML = '<i class="fa-solid fa-check"></i> Copied!';
+    setTimeout(() => {
+      btn.innerHTML = '<i class="fa-regular fa-copy"></i> Copy';
+    }, 2000);
+  });
+}
+</script>
+
+</body>
+</html>
